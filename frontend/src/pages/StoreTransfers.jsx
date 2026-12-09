@@ -1402,7 +1402,7 @@ const StoreTransfers = () => {
                 <div className="text-[11px] text-slate-600 font-mono">GSTIN: 33AABCT9988C1Z4</div>
               </div>
               <div className="text-right">
-                <div className="font-bold text-slate-900 text-sm">TAX INVOICE</div>
+                <div className="font-bold text-slate-900 text-sm">BILL OF SUPPLY</div>
                 <div className="font-mono text-xs font-semibold text-teal-700">{selectedInvoiceForView.invoiceNumber}</div>
                 <div className="text-slate-500">
                   Date: {new Date(selectedInvoiceForView.invoiceDate).toLocaleDateString('en-IN')}
