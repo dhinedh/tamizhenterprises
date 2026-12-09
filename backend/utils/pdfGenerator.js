@@ -390,6 +390,7 @@ function generateInvoicePDFBuffer(invoice, party, owner = null, vScale = 1.0) {
   // 5. Line Total = Qty * Final Selling Price - Discount
   // 6. Taxable Value = Line Total / (1 + GST% / 100)
   // 7. GST Amount = Line Total - Taxable Value
+  const isExclusive = invoice.taxMode === 'exclusive';
   const hsnMap = {};
   let calculatedGrandTotal = 0;
   let calculatedTaxableSubtotal = 0;
@@ -399,11 +400,20 @@ function generateInvoicePDFBuffer(invoice, party, owner = null, vScale = 1.0) {
     const code = it.hsnCode || '96190010';
     const gstRate = Number(it.gstRate || 0);
     const qty = Number(it.quantity || 0);
-    const finalSellingPrice = Number(it.rateInclTax || it.finalSellingPrice || it.unitPrice || 0);
     const discAmount = Number(it.discountAmount || 0);
-    const lineTotal = Math.max(0, qty * finalSellingPrice - discAmount);
-    const lineTaxable = gstRate > 0 ? (lineTotal / (1 + gstRate / 100)) : lineTotal;
-    const lineTax = lineTotal - lineTaxable;
+    let lineTotal, lineTaxable, lineTax;
+
+    if (isExclusive) {
+      const rateExcl = Number(it.rateExclTax || it.unitPrice || 0);
+      lineTaxable = Math.max(0, qty * rateExcl - discAmount);
+      lineTax = gstRate > 0 ? (lineTaxable * (gstRate / 100)) : 0;
+      lineTotal = lineTaxable + lineTax;
+    } else {
+      const finalSellingPrice = Number(it.rateInclTax || it.finalSellingPrice || it.unitPrice || 0);
+      lineTotal = Math.max(0, qty * finalSellingPrice - discAmount);
+      lineTaxable = gstRate > 0 ? (lineTotal / (1 + gstRate / 100)) : lineTotal;
+      lineTax = lineTotal - lineTaxable;
+    }
 
     calculatedGrandTotal += lineTotal;
     calculatedTaxableSubtotal += lineTaxable;
@@ -466,21 +476,30 @@ function generateInvoicePDFBuffer(invoice, party, owner = null, vScale = 1.0) {
     const discAmount = Number(item.discountAmount || 0);
     const discPct = Number(item.discountPercent || 0);
 
-    // Final Selling Price after margin deduction (Rate Include Tax)
-    let finalSellingPrice = Number(item.rateInclTax || item.finalSellingPrice || item.unitPrice || 0);
-    if (!finalSellingPrice && mrp > 0) {
-      const marginPct = Number(item.shopPercent || item.marginPercent || 0);
-      finalSellingPrice = mrp - (mrp * marginPct / 100);
+    let rateIncl, rateExcl, lineTotal;
+    if (isExclusive) {
+      rateExcl = Number(item.rateExclTax || item.unitPrice || 0);
+      rateIncl = gstRate > 0 ? (rateExcl * (1 + gstRate / 100)) : rateExcl;
+      const lineTaxable = Math.max(0, qty * rateExcl - discAmount);
+      const lineTax = gstRate > 0 ? (lineTaxable * (gstRate / 100)) : 0;
+      lineTotal = lineTaxable + lineTax;
+    } else {
+      // Final Selling Price after margin deduction (Rate Include Tax)
+      let finalSellingPrice = Number(item.rateInclTax || item.finalSellingPrice || item.unitPrice || 0);
+      if (!finalSellingPrice && mrp > 0) {
+        const marginPct = Number(item.shopPercent || item.marginPercent || 0);
+        finalSellingPrice = mrp - (mrp * marginPct / 100);
+      }
+
+      // Rate Include Tax: Display final selling price directly
+      rateIncl = finalSellingPrice;
+
+      // Rate Exclude Tax = Final Selling Price / (1 + GST Percentage / 100)
+      rateExcl = gstRate > 0 ? (finalSellingPrice / (1 + gstRate / 100)) : finalSellingPrice;
+
+      // Line total represents qty * finalSellingPrice - discAmount
+      lineTotal = Math.max(0, qty * finalSellingPrice - discAmount);
     }
-
-    // Rate Include Tax: Display final selling price directly
-    const rateIncl = finalSellingPrice;
-
-    // Rate Exclude Tax = Final Selling Price / (1 + GST Percentage / 100)
-    const rateExcl = gstRate > 0 ? (finalSellingPrice / (1 + gstRate / 100)) : finalSellingPrice;
-
-    // Line total represents qty * finalSellingPrice - discAmount
-    const lineTotal = Math.max(0, qty * finalSellingPrice - discAmount);
 
     // Font size
     const fontSize = thisRowH >= 25.0 ? 7.2 : (thisRowH >= 20.0 ? 7.0 : 6.6);

@@ -317,6 +317,7 @@ const updateInvoice = async (req, res) => {
       dueDate,
       status,
       saleType,
+      taxMode,
       deliveryChallanNo,
       notes,
       items,
@@ -347,6 +348,7 @@ const updateInvoice = async (req, res) => {
     if (dueDate) invoice.dueDate = new Date(dueDate);
     if (status) invoice.status = status;
     if (saleType) invoice.saleType = saleType;
+    if (taxMode === 'exclusive' || taxMode === 'inclusive') invoice.taxMode = taxMode;
     if (deliveryChallanNo !== undefined) invoice.deliveryChallanNo = deliveryChallanNo;
     if (notes !== undefined) invoice.notes = notes;
     if (customerId !== undefined) invoice.customerId = customerId || null;
@@ -354,6 +356,7 @@ const updateInvoice = async (req, res) => {
 
     // If items are provided, recompute line items and financials
     if (Array.isArray(items) && items.length > 0) {
+      const activeTaxMode = invoice.taxMode || 'inclusive';
       let taxableSubtotal = 0;
       let totalDiscount = 0;
       let cgstTotal = 0;
@@ -363,16 +366,29 @@ const updateInvoice = async (req, res) => {
 
       const updatedItems = items.map((item) => {
         const qty = Number(item.quantity) || 0;
-        const finalSellingPrice = Number(item.unitPrice) || 0;
-        const mrp = Number(item.mrp || item.productId?.mrp || finalSellingPrice || 0);
+        const enteredPrice = Number(item.unitPrice) || 0;
+        const mrp = Number(item.mrp || item.productId?.mrp || enteredPrice || 0);
         const gst = Number(item.gstRate !== undefined && item.gstRate !== null ? item.gstRate : 0);
         const discPercent = Number(item.discountPercent) || 0;
-        const gross = qty * finalSellingPrice;
-        const discAmt = Number(item.discountAmount) || (gross * discPercent / 100);
-        const lineTotal = Math.max(0, gross - discAmt);
-        const taxable = gst > 0 ? (lineTotal / (1 + gst / 100)) : lineTotal;
-        const tax = lineTotal - taxable;
-        const rateExclTax = gst > 0 ? (finalSellingPrice / (1 + gst / 100)) : finalSellingPrice;
+
+        let rateInclTax, rateExclTax, taxable, tax, lineTotal, discAmt;
+        if (activeTaxMode === 'exclusive') {
+          rateExclTax = enteredPrice;
+          rateInclTax = gst > 0 ? (rateExclTax * (1 + gst / 100)) : rateExclTax;
+          const gross = qty * rateExclTax;
+          discAmt = Number(item.discountAmount) || (gross * discPercent / 100);
+          taxable = Math.max(0, gross - discAmt);
+          tax = gst > 0 ? (taxable * (gst / 100)) : 0;
+          lineTotal = taxable + tax;
+        } else {
+          rateInclTax = enteredPrice;
+          rateExclTax = gst > 0 ? (enteredPrice / (1 + gst / 100)) : enteredPrice;
+          const gross = qty * enteredPrice;
+          discAmt = Number(item.discountAmount) || (gross * discPercent / 100);
+          lineTotal = Math.max(0, gross - discAmt);
+          taxable = gst > 0 ? (lineTotal / (1 + gst / 100)) : lineTotal;
+          tax = lineTotal - taxable;
+        }
 
         taxableSubtotal += taxable;
         totalDiscount += discAmt;
@@ -388,8 +404,8 @@ const updateInvoice = async (req, res) => {
           quantity: qty,
           freeQuantity: Number(item.freeQuantity) || 0,
           mrp,
-          unitPrice: finalSellingPrice,
-          rateInclTax: finalSellingPrice,
+          unitPrice: enteredPrice,
+          rateInclTax: Math.round(rateInclTax * 100) / 100,
           rateExclTax: Math.round(rateExclTax * 100) / 100,
           discountPercent: discPercent,
           discountAmount: Math.round(discAmt * 100) / 100,

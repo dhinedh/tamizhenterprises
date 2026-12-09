@@ -477,6 +477,7 @@ const transferStockToStore = async (req, res) => {
       orderId,
       items,
       paymentType = 'Credit',
+      taxMode = 'inclusive',
       notes = '',
       vehicleNumber = '',
       driverName = ''
@@ -618,22 +619,30 @@ const transferStockToStore = async (req, res) => {
         ? Number(item.gstRate)
         : (product.gstRate !== undefined && product.gstRate !== null ? Number(product.gstRate) : 0);
 
-      // Rate Include Tax: Display final selling price directly (Do not deduct GST from displayed rate)
-      const rateInclTax = finalSellingPrice;
-
-      // Rate Exclude Tax = Final Selling Price / (1 + GST Percentage / 100)
-      const rateExclTax = gstRate > 0 ? (finalSellingPrice / (1 + gstRate / 100)) : finalSellingPrice;
-
       const discountPercent = Number(item.discountPercent || 0);
-      const itemGross = qty * finalSellingPrice;
-      const discount = item.discountAmount ? Number(item.discountAmount) : ((itemGross * discountPercent) / 100);
+      let rateInclTax, rateExclTax, taxable, taxAmount, itemTotal, discount, unitPriceForItem;
 
-      // Final selling price total (GST inclusive)
-      const itemTotal = Math.max(0, itemGross - discount);
-
-      // Taxable Value and GST Breakdown (Both rate modes represent same final selling price)
-      const taxable = gstRate > 0 ? (itemTotal / (1 + gstRate / 100)) : itemTotal;
-      const taxAmount = itemTotal - taxable;
+      if (taxMode === 'exclusive') {
+        // Tax Exclusive: entered unitPrice is the Taxable Base Rate (before GST)
+        rateExclTax = finalSellingPrice;
+        rateInclTax = gstRate > 0 ? (rateExclTax * (1 + gstRate / 100)) : rateExclTax;
+        unitPriceForItem = rateExclTax;
+        const itemGross = qty * rateExclTax;
+        discount = item.discountAmount ? Number(item.discountAmount) : ((itemGross * discountPercent) / 100);
+        taxable = Math.max(0, itemGross - discount);
+        taxAmount = gstRate > 0 ? (taxable * (gstRate / 100)) : 0;
+        itemTotal = taxable + taxAmount;
+      } else {
+        // Tax Inclusive (default): entered unitPrice is Final Selling Price (incl. GST)
+        rateInclTax = finalSellingPrice;
+        rateExclTax = gstRate > 0 ? (finalSellingPrice / (1 + gstRate / 100)) : finalSellingPrice;
+        unitPriceForItem = finalSellingPrice;
+        const itemGross = qty * finalSellingPrice;
+        discount = item.discountAmount ? Number(item.discountAmount) : ((itemGross * discountPercent) / 100);
+        itemTotal = Math.max(0, itemGross - discount);
+        taxable = gstRate > 0 ? (itemTotal / (1 + gstRate / 100)) : itemTotal;
+        taxAmount = itemTotal - taxable;
+      }
 
       let cgst = 0, sgst = 0, igst = 0;
       if (isInterstate) {
@@ -657,8 +666,8 @@ const transferStockToStore = async (req, res) => {
         quantity: qty,
         freeQuantity: freeQty,
         mrp,
-        unitPrice: finalSellingPrice,
-        rateInclTax,
+        unitPrice: unitPriceForItem,
+        rateInclTax: Math.round(rateInclTax * 100) / 100,
         rateExclTax: Math.round(rateExclTax * 100) / 100,
         discountPercent,
         discountAmount: Math.round(discount * 100) / 100,
@@ -752,6 +761,7 @@ const transferStockToStore = async (req, res) => {
       balanceAmount: isCash ? 0 : grandTotal,
       status: isCash ? 'Paid' : 'Unpaid',
       saleType: paymentType,
+      taxMode: taxMode === 'exclusive' ? 'exclusive' : 'inclusive',
       eWayBillNo: grandTotal > 50000 ? `EWB-${Math.floor(100000000000 + Math.random() * 900000000000)}` : '',
       deliveryChallanNo: `DC-${invoiceNumber}`,
       notes: notes || `Billed to ${billingEntity.name}. Vehicle: ${vehicleNumber || 'Van'}, Driver: ${driverName || 'Depot Driver'}`

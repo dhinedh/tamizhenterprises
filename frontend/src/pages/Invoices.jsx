@@ -193,6 +193,7 @@ const Invoices = () => {
   const [selectedCustomerId, setSelectedCustomerId] = useState('');
   const [selectedStoreId, setSelectedStoreId] = useState('');
   const [invoicePaymentType, setInvoicePaymentType] = useState('Credit');
+  const [taxMode, setTaxMode] = useState('inclusive');
   const [invoiceNotes, setInvoiceNotes] = useState('');
   const [submittingInvoice, setSubmittingInvoice] = useState(false);
 
@@ -1252,15 +1253,25 @@ const Invoices = () => {
       ? Number(itemGstRate)
       : (prod.gstRate !== undefined && prod.gstRate !== null ? Number(prod.gstRate) : 0);
 
-    // Rate Include Tax: Display final selling price directly
-    const rateInclTax = p;
-    // Rate Exclude Tax = Final Selling Price / (1 + GST Percentage / 100)
-    const rateExclTax = gstRate > 0 ? (p / (1 + gstRate / 100)) : p;
+    let rateInclTax, rateExclTax, lineTotal, taxableValue, taxAmount;
+    if (taxMode === 'exclusive') {
+      // Tax Exclusive: entered price is Taxable Base Rate (before GST)
+      rateExclTax = p;
+      rateInclTax = gstRate > 0 ? (p * (1 + gstRate / 100)) : p;
+      taxableValue = Math.max(0, q * p - discAmount);
+      taxAmount = gstRate > 0 ? (taxableValue * (gstRate / 100)) : 0;
+      lineTotal = taxableValue + taxAmount;
+    } else {
+      // Rate Include Tax: Display final selling price directly
+      rateInclTax = p;
+      // Rate Exclude Tax = Final Selling Price / (1 + GST Percentage / 100)
+      rateExclTax = gstRate > 0 ? (p / (1 + gstRate / 100)) : p;
 
-    // Both rate modes represent the same final selling price
-    const lineTotal = Math.max(0, q * p - discAmount);
-    const taxableValue = gstRate > 0 ? (lineTotal / (1 + gstRate / 100)) : lineTotal;
-    const taxAmount = lineTotal - taxableValue;
+      // Both rate modes represent the same final selling price
+      lineTotal = Math.max(0, q * p - discAmount);
+      taxableValue = gstRate > 0 ? (lineTotal / (1 + gstRate / 100)) : lineTotal;
+      taxAmount = lineTotal - taxableValue;
+    }
 
     setAddedItems((prev) => [
       ...prev,
@@ -1351,6 +1362,7 @@ const Invoices = () => {
       const payload = {
         customInvoiceNumber: invoiceNumberInput.trim(),
         paymentType: invoicePaymentType,
+        taxMode,
         notes: invoiceNotes,
         items: addedItems.map((item) => ({
           productId: item.productId,
@@ -1893,6 +1905,78 @@ const Invoices = () => {
                             className="text-blue-600 focus:ring-blue-500"
                           />
                           <span>Cash / Direct</span>
+                        </label>
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700 mb-1">
+                        Billing Method (GST Calculation)
+                      </label>
+                      <div className="flex flex-wrap items-center gap-4 h-9">
+                        <label className="flex items-center gap-2 cursor-pointer text-xs font-medium text-slate-700">
+                          <input
+                            type="radio"
+                            name="taxMode"
+                            value="inclusive"
+                            checked={taxMode === 'inclusive'}
+                            onChange={(e) => {
+                              const mode = e.target.value;
+                              setTaxMode(mode);
+                              setAddedItems((prev) => prev.map((it) => {
+                                const q = Number(it.quantity) || 0;
+                                const p = Number(it.unitPrice) || 0;
+                                const gst = Number(it.gstRate) || 0;
+                                const disc = Number(it.discountAmount) || 0;
+                                const total = Math.max(0, q * p - disc);
+                                const taxable = gst > 0 ? (total / (1 + gst / 100)) : total;
+                                const tax = total - taxable;
+                                const rateExcl = gst > 0 ? (p / (1 + gst / 100)) : p;
+                                return {
+                                  ...it,
+                                  rateInclTax: Math.round(p * 100) / 100,
+                                  rateExclTax: Math.round(rateExcl * 100) / 100,
+                                  taxableValue: Math.round(taxable * 100) / 100,
+                                  taxAmount: Math.round(tax * 100) / 100,
+                                  total: Math.round(total * 100) / 100
+                                };
+                              }));
+                            }}
+                            className="text-blue-600 focus:ring-blue-500"
+                          />
+                          <span>GST Inclusive (Rate Incl. GST)</span>
+                        </label>
+                        <label className="flex items-center gap-2 cursor-pointer text-xs font-medium text-slate-700">
+                          <input
+                            type="radio"
+                            name="taxMode"
+                            value="exclusive"
+                            checked={taxMode === 'exclusive'}
+                            onChange={(e) => {
+                              const mode = e.target.value;
+                              setTaxMode(mode);
+                              setAddedItems((prev) => prev.map((it) => {
+                                const q = Number(it.quantity) || 0;
+                                const p = Number(it.unitPrice) || 0;
+                                const gst = Number(it.gstRate) || 0;
+                                const disc = Number(it.discountAmount) || 0;
+                                const taxable = Math.max(0, q * p - disc);
+                                const tax = gst > 0 ? (taxable * (gst / 100)) : 0;
+                                const total = taxable + tax;
+                                const rateIncl = gst > 0 ? (p * (1 + gst / 100)) : p;
+                                return {
+                                  ...it,
+                                  rateExclTax: Math.round(p * 100) / 100,
+                                  rateInclTax: Math.round(rateIncl * 100) / 100,
+                                  taxableValue: Math.round(taxable * 100) / 100,
+                                  taxAmount: Math.round(tax * 100) / 100,
+                                  total: Math.round(total * 100) / 100
+                                };
+                              }));
+                            }}
+                            className="text-blue-600 focus:ring-blue-500"
+                          />
+                          <span>GST Exclusive (Base Rate + GST)</span>
                         </label>
                       </div>
                     </div>
