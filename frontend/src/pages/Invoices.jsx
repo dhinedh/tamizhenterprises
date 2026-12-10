@@ -194,6 +194,7 @@ const Invoices = () => {
   const [selectedStoreId, setSelectedStoreId] = useState('');
   const [invoicePaymentType, setInvoicePaymentType] = useState('Credit');
   const [taxMode, setTaxMode] = useState('inclusive');
+  const [roundOff, setRoundOff] = useState(false);
   const [invoiceNotes, setInvoiceNotes] = useState('');
   const [submittingInvoice, setSubmittingInvoice] = useState(false);
 
@@ -1363,6 +1364,7 @@ const Invoices = () => {
         customInvoiceNumber: invoiceNumberInput.trim(),
         paymentType: invoicePaymentType,
         taxMode,
+        roundOff,
         notes: invoiceNotes,
         items: addedItems.map((item) => ({
           productId: item.productId,
@@ -1979,6 +1981,15 @@ const Invoices = () => {
                           <span>GST Exclusive (Base Rate + GST)</span>
                         </label>
                       </div>
+                      <label className="mt-2 flex items-center gap-2 cursor-pointer text-xs font-medium text-slate-700">
+                        <input
+                          type="checkbox"
+                          checked={roundOff}
+                          onChange={(e) => setRoundOff(e.target.checked)}
+                          className="rounded text-blue-600 focus:ring-blue-500"
+                        />
+                        <span>Round Off Grand Total (to nearest ₹1)</span>
+                      </label>
                     </div>
 
                     <div>
@@ -2017,7 +2028,7 @@ const Invoices = () => {
                     </div>
                     <div className="border-t border-slate-200 pt-2 flex justify-between text-base font-extrabold text-blue-700">
                       <span>Grand Total:</span>
-                      <span>₹{formatAmount(invoiceFinancials.grandTotal)}</span>
+                      <span>₹{(roundOff ? Math.round(invoiceFinancials.grandTotal) : invoiceFinancials.grandTotal).toFixed(2)}</span>
                     </div>
                   </div>
                 </div>

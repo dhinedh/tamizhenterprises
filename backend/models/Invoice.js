@@ -68,6 +68,7 @@ const invoiceSchema = new mongoose.Schema({
   },
   saleType: { type: String, enum: ['Credit', 'Cash'], default: 'Credit' },
   taxMode: { type: String, enum: ['inclusive', 'exclusive'], default: 'inclusive' },
+  roundOff: { type: Boolean, default: false },
   eWayBillNo: { type: String, default: '' },
   deliveryChallanNo: { type: String, default: '' },
   pdfUrl: { type: String, default: '' },

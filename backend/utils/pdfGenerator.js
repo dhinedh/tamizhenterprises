@@ -645,7 +645,8 @@ function generateInvoicePDFBuffer(invoice, party, owner = null, vScale = 1.0) {
     lineBreak: false
   });
 
-  const finalGrandTotal = calculatedGrandTotal > 0 ? calculatedGrandTotal : Number(invoice.grandTotal || 0);
+  const rawGrandTotal = calculatedGrandTotal > 0 ? calculatedGrandTotal : Number(invoice.grandTotal || 0);
+  const finalGrandTotal = invoice.roundOff ? Math.round(rawGrandTotal) : rawGrandTotal;
   const finalTaxableSubtotal = calculatedTaxableSubtotal > 0 ? calculatedTaxableSubtotal : Number(invoice.taxableSubtotal || 0);
   const finalTaxTotal = calculatedTaxTotal > 0 ? calculatedTaxTotal : Number(invoice.taxTotal || 0);
   const finalCgstTotal = finalTaxTotal / 2;

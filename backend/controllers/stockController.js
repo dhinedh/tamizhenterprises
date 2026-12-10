@@ -478,6 +478,7 @@ const transferStockToStore = async (req, res) => {
       items,
       paymentType = 'Credit',
       taxMode = 'inclusive',
+      roundOff = false,
       notes = '',
       vehicleNumber = '',
       driverName = ''
@@ -740,6 +741,9 @@ const transferStockToStore = async (req, res) => {
     }
 
     // Create Invoice
+    if (roundOff) {
+      grandTotal = Math.round(grandTotal);
+    }
     const isCash = paymentType === 'Cash';
     const invoice = await Invoice.create({
       invoiceNumber,
@@ -762,6 +766,7 @@ const transferStockToStore = async (req, res) => {
       status: isCash ? 'Paid' : 'Unpaid',
       saleType: paymentType,
       taxMode: taxMode === 'exclusive' ? 'exclusive' : 'inclusive',
+      roundOff: Boolean(roundOff),
       eWayBillNo: grandTotal > 50000 ? `EWB-${Math.floor(100000000000 + Math.random() * 900000000000)}` : '',
       deliveryChallanNo: `DC-${invoiceNumber}`,
       notes: notes || `Billed to ${billingEntity.name}. Vehicle: ${vehicleNumber || 'Van'}, Driver: ${driverName || 'Depot Driver'}`
