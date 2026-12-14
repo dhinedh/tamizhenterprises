@@ -176,7 +176,7 @@ function generateInvoicePDFBuffer(invoice, party, owner = null, vScale = 1.0) {
   // --- LEFT SIDE: 3 DISTINCT SECTIONS ---
   // When not compact: Seller (39.8 -> 153.0), Consignee (153.0 -> 225.0), Buyer (225.0 -> 296.3)
   const sellerDividerY = isCompact ? 104.0 : 153.0;
-  const consigneeDividerY = isCompact ? 156.0 : 225.0;
+  const consigneeDividerY = isCompact ? 155.0 : 225.0;
 
   strokeBorder(leftX, sellerDividerY, midX, sellerDividerY);
   strokeBorder(leftX, consigneeDividerY, midX, consigneeDividerY);
@@ -236,7 +236,7 @@ function generateInvoicePDFBuffer(invoice, party, owner = null, vScale = 1.0) {
   const partyTextX = 20.0;
   const partyTextW = midX - partyTextX - 4.0;
   const cTop = sellerDividerY + (isCompact ? 1.5 : 4.0);
-  const cLineH = isCompact ? 6.2 : 10.5;
+  const cLineH = isCompact ? 5.9 : 10.5;
 
   doc.font(fontRegular).fontSize(isCompact ? 6.3 : 7.0).fillColor('#333333');
   doc.text('Consignee (Ship to):', partyTextX, cTop);
