@@ -236,33 +236,39 @@ function generateInvoicePDFBuffer(invoice, party, owner = null, vScale = 1.0) {
   const partyTextX = 20.0;
   const partyTextW = midX - partyTextX - 4.0;
   const cTop = sellerDividerY + (isCompact ? 1.5 : 4.0);
-  const cLineH = isCompact ? 7.1 : 11.2;
+  const cLineH = isCompact ? 6.6 : 11.0;
 
-  doc.font(fontRegular).fontSize(isCompact ? 6.5 : 7.0).fillColor('#333333');
+  doc.font(fontRegular).fontSize(isCompact ? 6.3 : 7.0).fillColor('#333333');
   doc.text('Consignee (Ship to):', partyTextX, cTop);
 
-  doc.font(fontBold).fontSize(isCompact ? 7.5 : 8.0).fillColor('#000000');
-  doc.text(partyName, partyTextX, cTop + cLineH, { width: partyTextW, ellipsis: true });
+  doc.font(fontBold).fontSize(isCompact ? 7.2 : 8.0).fillColor('#000000');
+  doc.text(partyName, partyTextX, cTop + cLineH, { width: partyTextW, lineBreak: false, ellipsis: true });
 
-  doc.font(fontRegular).fontSize(isCompact ? 6.5 : 7.0);
-  doc.text(partyAddress || '-', partyTextX, cTop + (cLineH * 2), { width: partyTextW, height: isCompact ? 10 : 13, ellipsis: true });
-  doc.text(`GSTIN: ${partyGst || '-'}`, partyTextX, cTop + (cLineH * 3));
-  doc.text(`Mobile: ${partyPhone || '-'}`, partyTextX, cTop + (cLineH * 4));
-  doc.text(`State : ${partyState}, District: ${partyDistrict}`, partyTextX, cTop + (cLineH * 5));
+  doc.font(fontRegular).fontSize(isCompact ? 6.2 : 7.0);
+  const addrY_C = cTop + (cLineH * 2);
+  const addrH_C = doc.heightOfString(partyAddress || '-', { width: partyTextW });
+  doc.text(partyAddress || '-', partyTextX, addrY_C, { width: partyTextW });
+  const afterAddr_C = addrY_C + Math.max(cLineH, addrH_C + 0.5);
+  doc.text(`GSTIN: ${partyGst || '-'}`, partyTextX, afterAddr_C);
+  doc.text(`Mobile: ${partyPhone || '-'}`, partyTextX, afterAddr_C + cLineH);
+  doc.text(`State : ${partyState}, District: ${partyDistrict}`, partyTextX, afterAddr_C + (cLineH * 2));
 
   // Section C: Buyer (Bill to)
   const bPartyTop = consigneeDividerY + (isCompact ? 1.5 : 4.0);
-  doc.font(fontRegular).fontSize(isCompact ? 6.5 : 7.0).fillColor('#333333');
+  doc.font(fontRegular).fontSize(isCompact ? 6.3 : 7.0).fillColor('#333333');
   doc.text('Buyer (Bill to):', partyTextX, bPartyTop);
 
-  doc.font(fontBold).fontSize(isCompact ? 7.5 : 8.0).fillColor('#000000');
-  doc.text(partyName, partyTextX, bPartyTop + cLineH, { width: partyTextW, ellipsis: true });
+  doc.font(fontBold).fontSize(isCompact ? 7.2 : 8.0).fillColor('#000000');
+  doc.text(partyName, partyTextX, bPartyTop + cLineH, { width: partyTextW, lineBreak: false, ellipsis: true });
 
-  doc.font(fontRegular).fontSize(isCompact ? 6.5 : 7.0);
-  doc.text(partyAddress || '-', partyTextX, bPartyTop + (cLineH * 2), { width: partyTextW, height: isCompact ? 10 : 13, ellipsis: true });
-  doc.text(`GSTIN: ${partyGst || '-'}`, partyTextX, bPartyTop + (cLineH * 3));
-  doc.text(`Mobile: ${partyPhone || '-'}`, partyTextX, bPartyTop + (cLineH * 4));
-  doc.text(`State : ${partyState}, District: ${partyDistrict}`, partyTextX, bPartyTop + (cLineH * 5));
+  doc.font(fontRegular).fontSize(isCompact ? 6.2 : 7.0);
+  const addrY_B = bPartyTop + (cLineH * 2);
+  const addrH_B = doc.heightOfString(partyAddress || '-', { width: partyTextW });
+  doc.text(partyAddress || '-', partyTextX, addrY_B, { width: partyTextW });
+  const afterAddr_B = addrY_B + Math.max(cLineH, addrH_B + 0.5);
+  doc.text(`GSTIN: ${partyGst || '-'}`, partyTextX, afterAddr_B);
+  doc.text(`Mobile: ${partyPhone || '-'}`, partyTextX, afterAddr_B + cLineH);
+  doc.text(`State : ${partyState}, District: ${partyDistrict}`, partyTextX, afterAddr_B + (cLineH * 2));
 
   // --- RIGHT SIDE: 7 ROWS ---
   // In reference PDF: 75.0, 94.5, 114.0, 133.5, 153.0, 173.3
