@@ -235,8 +235,8 @@ function generateInvoicePDFBuffer(invoice, party, owner = null, vScale = 1.0) {
   // Section B: Consignee (Ship to)
   const partyTextX = 20.0;
   const partyTextW = midX - partyTextX - 4.0;
-  const cTop = sellerDividerY + (isCompact ? 2.0 : 4.0);
-  const cLineH = isCompact ? 7.8 : 11.2;
+  const cTop = sellerDividerY + (isCompact ? 1.5 : 4.0);
+  const cLineH = isCompact ? 7.1 : 11.2;
 
   doc.font(fontRegular).fontSize(isCompact ? 6.5 : 7.0).fillColor('#333333');
   doc.text('Consignee (Ship to):', partyTextX, cTop);
@@ -251,7 +251,7 @@ function generateInvoicePDFBuffer(invoice, party, owner = null, vScale = 1.0) {
   doc.text(`State : ${partyState}, District: ${partyDistrict}`, partyTextX, cTop + (cLineH * 5));
 
   // Section C: Buyer (Bill to)
-  const bPartyTop = consigneeDividerY + (isCompact ? 2.0 : 4.0);
+  const bPartyTop = consigneeDividerY + (isCompact ? 1.5 : 4.0);
   doc.font(fontRegular).fontSize(isCompact ? 6.5 : 7.0).fillColor('#333333');
   doc.text('Buyer (Bill to):', partyTextX, bPartyTop);
 
